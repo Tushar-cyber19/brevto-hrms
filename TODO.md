@@ -1,9 +1,9 @@
-# TODO
+- [ ] Add search option on Employees page (employees list) 
+- [ ] Rename intern code generation logic as requested: create/label `emp code` for permanent and `int code` for temporary/intern
+- [ ] Update Employee creation: intern_code prefix should start with `emp-` for Employee/Team Lead/HR Manager and `int-` for Intern
+- [ ] Add `manager_id` field in the Role section of add/edit employee form (UI + form data)
+- [ ] Ensure labels are shown above ALL fields in Add Employee page (use existing labelled styles from edit form)
+- [ ] Update tests/build if present / run typecheck
 
-## Fix Next.js production build + login
-- [x] Identify build failure source: `useSearchParams()` in `src/app/(auth)/update-password/page.tsx`.
-- [ ] Update `/update-password` page to avoid prerender failure (wrap search params usage in Suspense or split into a child component).
-- [ ] Correct Supabase reset-password handling if needed (use reset-password flow link `/update-password` + correct token handling).
-- [ ] Re-run `npm run build` to ensure production build passes.
-- [ ] Re-test login + reset-password links.
+- [x] Offer letters page: add form + live preview + PDF download/print using docs/offer-letter.md and letterhead from docs/Letter-head.pdf
 

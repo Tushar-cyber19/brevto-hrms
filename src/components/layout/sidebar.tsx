@@ -9,8 +9,8 @@ const links = [
     href: "/dashboard",
   },
   {
-    name: "Interns",
-    href: "/interns",
+    name: "Employees",
+    href: "/employees",
   },
   {
     name: "Offers",
@@ -41,7 +41,7 @@ export default function Sidebar() {
         </h1>
 
         <p className="text-xs text-slate-400 mt-1">
-          Internship Management
+          Employee & Intern Management
         </p>
       </div>
 

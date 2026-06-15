@@ -5,27 +5,40 @@ export const internService = {
     const supabase = createClient();
 
     return supabase
-      .from("interns")
+      .from("employees")
       .select("*")
+
       .order("created_at", {
         ascending: false,
       });
   },
 
-  async create(data: any) {
+  async create(data: Record<string, unknown>) {
     const supabase = createClient();
 
     return supabase
-      .from("interns")
+      .from("employees")
       .insert(data);
+
   },
 
   async delete(id: string) {
     const supabase = createClient();
 
     return supabase
-      .from("interns")
+      .from("employees")
       .delete()
+
+      .eq("id", id);
+  },
+
+  async update(id: string, data: Record<string, unknown>) {
+    const supabase = createClient();
+
+    return supabase
+      .from("employees")
+      .update(data)
+
       .eq("id", id);
   },
 };

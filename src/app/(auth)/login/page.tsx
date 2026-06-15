@@ -44,10 +44,18 @@ export default function LoginPage() {
         return;
       }
 
+      // Set session expiry to 2 hours (7200 seconds)
+      const expiresIn = 2 * 60 * 60; // 2 hours in seconds
+      const expiresAt = new Date(Date.now() + expiresIn * 1000);
+      
+      // Store session expiry time
+      sessionStorage.setItem("session_expires_at", expiresAt.toISOString());
+      sessionStorage.setItem("session_duration", String(expiresIn));
+
       // Verify user exists in database
       await ensureUserRole();
 
-      toast.success("Signed in successfully!");
+      toast.success("Signed in successfully! Session will expire in 2 hours.");
       
       // Refresh the router to revalidate auth state and establish server-side session
       router.refresh();

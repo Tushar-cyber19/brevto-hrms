@@ -1,28 +1,43 @@
 import { z } from "zod";
 
-export const InternSchema = z.object({
-  first_name: z.string().min(2),
-  last_name: z.string().min(2),
+const requiredString = (min = 1) => z.string().min(min, "Required");
 
-  email: z.email(),
+export const InternSchema = z
+  .object({
+    first_name: requiredString(2),
+    last_name: requiredString(2),
 
-  phone: z.string().min(10),
+    email: z.string().email(),
+    phone: requiredString(10),
 
-  college: z.string().min(2),
+    college: requiredString(2),
+    university: requiredString(2),
 
-  university: z.string().min(2),
+    role: requiredString(2),
 
-  role: z.string().min(2),
+    // Optional for now (your request)
+    department_id: z.string().optional(),
 
-  department_id: z.string(),
+    // Required
+    stipend: z.coerce.number().finite().positive(),
 
-  stipend: z.coerce.number(),
+    start_date: requiredString(1),
+    end_date: requiredString(1),
 
-  start_date: z.string(),
+    status: requiredString(1),
 
-  end_date: z.string(),
-
-  status: z.string(),
-});
+    // Optional fields
+    manager_id: z.string().optional(),
+    intern_code: z.string().optional(), // usually generated
+    notes: z.string().optional(),
+  })
+  .refine((data) => {
+    if (!data.start_date || !data.end_date) return true;
+    const start = new Date(data.start_date);
+    const end = new Date(data.end_date);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return true;
+    return end.getTime() >= start.getTime();
+  }, "end_date must be greater than or equal to start_date");
 
 export type InternFormData = z.infer<typeof InternSchema>;
+
