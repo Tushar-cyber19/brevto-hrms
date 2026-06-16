@@ -3,6 +3,9 @@
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { useEffect } from "react";
+import { useWatch } from "react-hook-form";
+
 import { employeeService } from "@/services/employee.service";
 import { EmployeeSchema, type EmployeeFormData } from "@/lib/validations/employee";
 import { generateInternCode } from "@/lib/utils/generateInternCode";
@@ -15,42 +18,63 @@ export default function EmployeeForm() {
   const {
     register,
     handleSubmit,
+    setValue,
+    control,
+
     formState: { isSubmitting, errors },
   } = useForm<EmployeeFormData>({
-    resolver: zodResolver(EmployeeSchema) as any,
 
+    resolver: zodResolver(EmployeeSchema) as unknown as any,
+    mode: "onChange",
     defaultValues: {
       status: "SELECTED",
-      department_id: undefined,
-      manager_id: undefined,
-      notes: undefined,
+      department_id: null,
+      manager_id: null,
+      end_date: null,
+      notes: null,
     },
   });
+
+  const role = useWatch({ control, name: "role" });
+
+  // Auto-fill code reactively when Role changes (kept non-editable).
+  useEffect(() => {
+    const generatedCode = generateInternCode(role === "Intern" ? "int" : "emp");
+    setValue("intern_code", generatedCode, { shouldValidate: true });
+  }, [role, setValue]);
 
   const onSubmit = async (data: EmployeeFormData) => {
     // DB will auto-generate `id` (UUID). Do not send empty string/undefined for UUID columns.
     const payload: Record<string, unknown> = {
       ...data,
-      // Permanent roles => emp-*, Intern => int-*
-      intern_code: generateInternCode(data.role === "Intern" ? "int" : "emp"),
     };
 
-    // DB will auto-generate `id` (UUID). Also remove optional UUID fields when empty,
-    // since Supabase/Postgres rejects "" for uuid columns.
-    const departmentId = typeof payload.department_id === "string" ? payload.department_id.trim() : "";
-    const managerId = typeof payload.manager_id === "string" ? payload.manager_id.trim() : "";
+
+
+    const departmentId =
+      typeof payload.department_id === "string" ? payload.department_id.trim() : "";
+    const managerId =
+      typeof payload.manager_id === "string" ? payload.manager_id.trim() : "";
+
+    const notes = typeof payload.notes === "string" ? payload.notes.trim() : "";
+    const endDateRaw = payload.end_date;
+    const endDate = typeof endDateRaw === "string" ? endDateRaw : "";
+
 
     const cleanedPayload: Record<string, unknown> = {
       ...payload,
-      ...(departmentId ? { department_id: departmentId } : {}),
-      ...(managerId ? { manager_id: managerId } : {}),
+      ...(departmentId ? { department_id: departmentId } : { department_id: null }),
+      ...(managerId ? { manager_id: managerId } : { manager_id: null }),
+      ...(notes ? { notes } : { notes: null }),
+      ...(endDate ? { end_date: endDate } : { end_date: null }),
     };
 
-    // Ensure we never send empty string values for uuid-ish columns.
+    // Supabase/Postgres rejects "" for uuid columns.
     if (cleanedPayload.department_id === "") delete cleanedPayload.department_id;
     if (cleanedPayload.manager_id === "") delete cleanedPayload.manager_id;
 
     const res = await employeeService.create(cleanedPayload);
+
 
 
     if (res?.error) {
@@ -84,7 +108,7 @@ export default function EmployeeForm() {
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Last Name *
+              Last Name
             </label>
             <input
               {...register("last_name")}
@@ -92,7 +116,7 @@ export default function EmployeeForm() {
               className="w-full px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-900"
             />
             {errors.last_name && (
-              <p className="text-sm text-red-600 mt-1">{errors.last_name.message}</p>
+              <p className="text-sm text-red-600 mt-1">{errors.last_name?.message}</p>
             )}
           </div>
         </div>
@@ -178,6 +202,7 @@ export default function EmployeeForm() {
             >
               <option value="">Select a role</option>
               <option value="HR Manager">HR Manager</option>
+              <option value="Role Add Manager">Role Add Manager</option>
               <option value="Team Lead">Team Lead</option>
               <option value="Employee">Employee</option>
               <option value="Intern">Intern</option>
@@ -197,7 +222,7 @@ export default function EmployeeForm() {
             >
               <option value="SELECTED">Selected</option>
               <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
+              <option value="TERMINATED">Terminated</option>
               <option value="COMPLETED">Completed</option>
             </select>
             {errors.status && (
@@ -214,6 +239,7 @@ export default function EmployeeForm() {
             <input
               {...register("stipend")}
               type="number"
+              min={0}
               placeholder="0"
               className="w-full px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-900"
             />
@@ -224,7 +250,7 @@ export default function EmployeeForm() {
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Department ID
+              Department ID (optional)
             </label>
             <input
               {...register("department_id")}
@@ -273,13 +299,16 @@ export default function EmployeeForm() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Manager ID
+              Manager ID (optional)
             </label>
             <input
               {...register("manager_id")}
               placeholder="Manager ID"
               className="w-full px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-900"
             />
+            {errors.manager_id && (
+              <p className="text-sm text-red-600 mt-1">{errors.manager_id.message}</p>
+            )}
           </div>
 
           <div>
@@ -288,17 +317,18 @@ export default function EmployeeForm() {
             </label>
             <input
               {...register("intern_code")}
-              placeholder="Emp/Int code (optional)"
+              placeholder="Emp/Int code"
               className="w-full px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-900"
               disabled
               title="Generated automatically"
             />
           </div>
+
         </div>
 
         <div className="mt-4">
           <label className="block text-sm font-medium text-slate-700 mb-1">
-            Notes
+            Notes (optional)
           </label>
           <textarea
             {...register("notes")}

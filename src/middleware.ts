@@ -12,6 +12,11 @@ const protectedMatchers = [
   "/settings/:path*",
 ];
 
+// Anything not under /login or other public auth routes should send unauthenticated users to /login.
+const isPublicAuthRoute = (pathname: string) => {
+  return pathname === "/login" || pathname.startsWith("/reset-password");
+};
+
 export async function middleware(req: NextRequest) {
   const url = req.nextUrl;
 

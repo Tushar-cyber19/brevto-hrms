@@ -6,8 +6,10 @@ import { useForm } from "react-hook-form";
 import { employeeService } from "@/services/employee.service";
 import { EmployeeSchema, type EmployeeFormData } from "@/lib/validations/employee";
 import { toast } from "sonner";
+import { generateInternCode } from "@/lib/utils/generateInternCode";
 
 interface EmployeeProps {
+
   employee: {
     id: string;
     first_name?: string;
@@ -34,10 +36,15 @@ export default function EmployeeEditForm({ employee }: EmployeeProps) {
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     formState: { isSubmitting, errors },
   } = useForm<EmployeeFormData>({
-    resolver: zodResolver(EmployeeSchema),
+    resolver: zodResolver(EmployeeSchema) as any,
+    mode: "onChange",
+
     defaultValues: {
+
       first_name: employee.first_name ?? "",
       last_name: employee.last_name ?? "",
       email: employee.email ?? "",
@@ -45,16 +52,36 @@ export default function EmployeeEditForm({ employee }: EmployeeProps) {
       college: employee.college ?? "",
       university: employee.university ?? "",
       role: employee.role ?? "",
-      department_id: employee.department_id,
+      department_id: employee.department_id ?? null,
       stipend: employee.stipend ?? 0,
       start_date: employee.start_date ?? "",
-      end_date: employee.end_date,
-      status: employee.status ?? "SELECTED",
-      notes: employee.notes,
-      manager_id: employee.manager_id,
+      end_date: employee.end_date ?? null,
+      status: (employee.status as EmployeeFormData["status"]) ?? "SELECTED",
+
+      notes: (employee.notes as EmployeeFormData["notes"]) ?? null,
+
+
+      manager_id: employee.manager_id ?? null,
       intern_code: employee.intern_code,
     },
   });
+
+  // Lock emp/int code and keep it consistent with role.
+  const role = watch("role");
+  const generatedCode = generateInternCode(role === "Intern" ? "int" : "emp");
+
+  const internCodeValue = watch("intern_code");
+
+
+  // Keep form state consistent with generated code.
+  if (internCodeValue !== generatedCode) {
+    setValue("intern_code", generatedCode, { shouldValidate: true });
+  }
+
+
+
+
+
 
   const onSubmit = async (data: EmployeeFormData) => {
     try {
@@ -101,7 +128,7 @@ export default function EmployeeEditForm({ employee }: EmployeeProps) {
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Last Name *
+              Last Name
             </label>
             <input
               {...register("last_name")}
@@ -302,12 +329,14 @@ export default function EmployeeEditForm({ employee }: EmployeeProps) {
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Intern Code
+              Emp/Int Code
             </label>
             <input
               {...register("intern_code")}
-              placeholder="Intern Code"
+              placeholder="Emp/Int code"
               className="w-full px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-900"
+              disabled
+              title="Generated automatically"
             />
           </div>
         </div>

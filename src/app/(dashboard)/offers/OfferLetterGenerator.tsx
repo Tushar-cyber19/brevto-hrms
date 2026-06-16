@@ -329,14 +329,6 @@ export default function OfferLetterGenerator() {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between pt-2">
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center justify-center rounded-md border bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50"
-            >
-              Print
-            </button>
-
             <PDFDownloadLink
               document={<OfferPdfDocument values={values} />}
               fileName={`OfferLetter_${values.candidate_name || "candidate"}.pdf`}
@@ -347,14 +339,24 @@ export default function OfferLetterGenerator() {
           </div>
         </div>
 
-        <div className="border-t xl:hidden" />
-
-        {/* Side-by-side preview on xl+, stacked on smaller */}
+        {/* Side-by-side: keep form on the right, preview on the left (xl+) */}
         <div className="p-6">
-          <div className="bg-slate-50 border rounded-md overflow-hidden">
-            <div className="border-b px-4 py-2 text-sm font-semibold">Preview (filled)</div>
-            <div className="p-4">
-              <pre id="offer-letter-preview" className="whitespace-pre-wrap text-sm leading-6">{preview}</pre>
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+            {/* Preview (left) */}
+            <div className="order-1 xl:order-1">
+              <div className="bg-slate-50 border rounded-md overflow-hidden">
+                <div className="border-b px-4 py-2 text-sm font-semibold">Preview (filled)</div>
+                <div className="p-4">
+                  <pre id="offer-letter-preview" className="whitespace-pre-wrap text-sm leading-6">{preview}</pre>
+                </div>
+              </div>
+            </div>
+
+            {/* Form (right) */}
+            <div className="order-2 xl:order-2">
+              <div className="space-y-4">
+                <div className="border-t xl:hidden" />
+              </div>
             </div>
           </div>
         </div>
